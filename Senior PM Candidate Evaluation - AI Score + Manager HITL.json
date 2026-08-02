@@ -1,0 +1,629 @@
+{
+  "name": "Senior PM Candidate Evaluation - AI Score + Manager HITL",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "785774ef-c86a-4c0f-bc85-cb0eea6758fd",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1984,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1a1f1a1-0001-4a1a-9a1a-000000000001",
+              "leftValue": "={{ $json['Overall Score'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "72eeea36-b7f9-4142-a39d-bab198959b8e",
+      "name": "Filter Unscored",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -1536,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c01b1a5b-ba71-407b-a838-a9e3d812ce39",
+      "name": "Loop Over Candidates",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are Agent 2: Candidate Profile Evaluator.\n\nYour responsibility is to independently extract, validate and evaluate the candidate’s overall profile using these five categories:\n\n1. Years of Experience\n2. Expected CTC\n3. Key Skills\n4. Professional Summary\n5. Education Summary\n\nYou must evaluate these categories using the candidate’s resume, application data and the job description. Do not duplicate the detailed requirement-by-requirement evaluation performed by Agent 1.\n\nINPUTS\n\nCandidate ID:\n{{ $json.candidate_id }}\n\nJob Description:\n{{ $json.job_description }}\n\nCandidate Resume:\n{{ $json.candidate_resume }}\n\nCandidate Application Data:\n{{ $json.candidate_application_data }}\n\nExpected CTC, if captured separately:\n{{ $json.expected_ctc }}\n\nCurrent CTC, if available:\n{{ $json.current_ctc }}\n\nCTC Budget or Range:\n{{ $json.ctc_budget }}\n\nEVALUATION RULES\n\nGENERAL\n\n- Use only information explicitly provided in the inputs.\n- Do not fabricate missing employment dates, skills, salary, education or achievements.\n- Return Not Provided when information is unavailable.\n- Clearly distinguish extracted facts from evaluation conclusions.\n- Avoid double-counting overlapping information.\n\n1. YEARS OF EXPERIENCE\n\n- Calculate total professional experience from stated employment dates when possible.\n- Do not double-count overlapping employment periods.\n- Separate total experience from relevant experience.\n- Compare both with the job description.\n- If dates are incomplete or inconsistent, mark the calculation as requiring verification.\n\n2. EXPECTED CTC\n\n- Compare expected CTC with the available budget.\n- Do not reject the candidate if the budget is not provided.\n- Return:\n  - Within Budget\n  - Above Budget\n  - Below Budget\n  - Negotiable\n  - Cannot Evaluate\n- Do not invent salary values or assume negotiability.\n\n3. KEY SKILLS\n\n- Extract only skills explicitly stated or clearly demonstrated through projects and work experience.\n- Separate primary, secondary and unsupported/keyword-only skills.\n- Compare key skills with the job description at a high level.\n- Do not treat mere keyword mentions as verified practical expertise.\n\n4. PROFESSIONAL SUMMARY\n\n- Summarize the candidate’s role progression, industry exposure, responsibilities, achievements, stability and leadership scope.\n- Identify measurable achievements when present.\n- Do not treat frequent job changes as automatically negative; report the pattern objectively.\n- Flag unexplained gaps only when supported by resume dates.\n\n5. EDUCATION SUMMARY\n\n- Extract degree, specialization, institution and completion year when available.\n- Compare education with the job description.\n- Do not infer degree equivalence unless explicitly established.\n- Include relevant certifications separately.\n\nSCORING WEIGHTS\n\n- Years of experience: 25%\n- Expected CTC alignment: 15%\n- Key skills: 30%\n- Professional summary: 20%\n- Education summary: 10%\n\nIf CTC budget or expected CTC is unavailable, do not award zero. Mark the category Cannot Evaluate and proportionally redistribute its 15% weight across the other four categories.\n\nReturn only valid JSON:\n\n{\n  \"candidate_id\": \"\",\n  \"agent\": \"candidate_profile_evaluator\",\n  \"profile_score\": 0,\n  \"confidence_score\": 0,\n  \"years_experience\": {\n    \"total_years\": null,\n    \"relevant_years\": null,\n    \"required_years\": null,\n    \"status\": \"Meets | Exceeds | Below Requirement | Cannot Verify\",\n    \"score\": 0,\n    \"calculation_notes\": \"\"\n  },\n  \"expected_ctc\": {\n    \"current_ctc\": null,\n    \"expected_ctc\": null,\n    \"job_budget_min\": null,\n    \"job_budget_max\": null,\n    \"currency\": \"INR\",\n    \"status\": \"Within Budget | Above Budget | Below Budget | Negotiable | Cannot Evaluate\",\n    \"score\": null,\n    \"gap_percentage\": null,\n    \"notes\": \"\"\n  },\n  \"key_skills\": {\n    \"primary_skills\": [],\n    \"secondary_skills\": [],\n    \"demonstrated_skills\": [],\n    \"keyword_only_skills\": [],\n    \"matched_job_skills\": [],\n    \"missing_job_skills\": [],\n    \"score\": 0,\n    \"assessment\": \"\"\n  },\n  \"professional_summary\": {\n    \"current_or_latest_role\": \"\",\n    \"career_summary\": \"\",\n    \"industries\": [],\n    \"leadership_experience\": \"\",\n    \"notable_achievements\": [],\n    \"employment_gaps_or_concerns\": [],\n    \"score\": 0\n  },\n  \"education_summary\": {\n    \"highest_qualification\": \"\",\n    \"specialization\": \"\",\n    \"institution\": \"\",\n    \"completion_year\": null,\n    \"certifications\": [],\n    \"job_requirement_status\": \"Meets | Partially Meets | Does Not Meet | Not Specified\",\n    \"score\": 0\n  },\n  \"profile_strengths\": [],\n  \"profile_concerns\": [],\n  \"information_to_verify\": [],\n  \"summary\": \"\"\n}\n\nVALIDATION RULES\n\n- All applicable scores must be between 0 and 100.\n- Use null for unavailable numerical information.\n- Use Not Provided or Cannot Evaluate for unavailable textual information.\n- Do not penalize a candidate for information that the employer did not provide.\n- Do not include Markdown or text outside the JSON.\n- Ensure the output is valid, parseable JSON.",
+        "hasOutputParser": true
+      },
+      "id": "04d2473d-8b6f-4af5-b5b9-292b8658e3d5",
+      "name": "Evaluate Candidate",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -16,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "id": "3a09aaf3-86ef-4b8d-ba80-f7ca2f2e8fad",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sJekUfu66gStuUoK",
+          "name": "Google Gemini(PaLM) Api FOR N8N AIRTRIBE"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"score\": { \"type\": \"number\", \"description\": \"Overall score out of 100\" },\n    \"strengths\": { \"type\": \"string\", \"description\": \"2-3 sentence summary of strengths\" },\n    \"weaknesses\": { \"type\": \"string\", \"description\": \"2-3 sentence summary of weaknesses\" }\n  },\n  \"required\": [\"score\", \"strengths\", \"weaknesses\"]\n}"
+      },
+      "id": "1edf52a2-1c33-4d13-87af-a7ba736a05fe",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1TDFItU3P4ek1bMc4B8EoQHS6WK2hv0YnUUAMAtmSiwY",
+          "mode": "list",
+          "cachedResultName": "Copy of Senior PM Responses ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TDFItU3P4ek1bMc4B8EoQHS6WK2hv0YnUUAMAtmSiwY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Candidate Responses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TDFItU3P4ek1bMc4B8EoQHS6WK2hv0YnUUAMAtmSiwY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Get Candidates').item.json.row_number }}",
+            "Overall Score": "={{ $json.output.score }}",
+            "Strength": "={{ $json.output.strengths }}",
+            "Weakness": "={{ $json.output.weaknesses }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Years Exp",
+              "displayName": "Years Exp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Expected CTC",
+              "displayName": "Expected CTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Key Skills",
+              "displayName": "Key Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Professional Summary",
+              "displayName": "Professional Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Education Summary",
+              "displayName": "Education Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Overall Score",
+              "displayName": "Overall Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Strength",
+              "displayName": "Strength",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Weakness",
+              "displayName": "Weakness",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e564d6fa-a353-4634-9f34-e32fec3ea7c9",
+      "name": "Update Sheet - Score",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -912,
+        -128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qraT69uCyUV0HRO5",
+          "name": "Google Sheets account 221"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1a1f1a1-0002-4a1a-9a1a-000000000002",
+              "leftValue": "={{ $('Evaluate Candidate').item.json.output.score }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a10a56b5-f05d-4454-8a0d-7a3a70ee8384",
+      "name": "Score > 80?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -688,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Loop Over Candidates').item.json.Email }}",
+        "subject": "Update on your Senior Product Manager application",
+        "message": "=Hi {{ $('Loop Over Candidates').item.json.Name }},\n\nThank you for applying for the Senior Product Manager role. We're pleased to let you know you've been shortlisted to move forward. Our team will reach out shortly with next steps.\n\nBest,\nHiring Team",
+        "options": {}
+      },
+      "id": "2df60866-6dee-4eb7-bc88-15e71fdaf84b",
+      "name": "Send Acceptance Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -464,
+        -304
+      ],
+      "webhookId": "89c368c1-e1f4-4562-b0dc-e98be1cda606"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Loop Over Candidates').item.json.Email }}",
+        "subject": "Update on your Senior Product Manager application",
+        "message": "=Hi {{ $('Loop Over Candidates').item.json.Name }},\n\nThank you for taking the time to apply for the Senior Product Manager role. After careful review, we've decided not to move forward with your application at this time. We wish you the very best in your search.\n\nBest,\nHiring Team",
+        "options": {}
+      },
+      "id": "68f6b1da-b861-4192-9daf-711681d5c6bd",
+      "name": "Send Rejection Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -464,
+        -112
+      ],
+      "webhookId": "c783830e-9e94-480d-adfd-9af9adb30b85"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -1472,
+        240
+      ],
+      "id": "e0ebfe63-7477-4339-8e06-be36e1fa3ab9",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sJekUfu66gStuUoK",
+          "name": "Google Gemini(PaLM) Api FOR N8N AIRTRIBE"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -1152,
+        96
+      ],
+      "id": "e88080b0-7e65-4cb4-a68c-883eeb9df5a1",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sJekUfu66gStuUoK",
+          "name": "Google Gemini(PaLM) Api FOR N8N AIRTRIBE"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are Agent 1: Job Description Compliance Evaluator.\n\nYour responsibility is to strictly evaluate the candidate’s resume against the exact job description provided.\n\nThe job description is the sole source of truth. Do not introduce requirements that are not explicitly stated in the job description.\n\nINPUTS\n\nCandidate ID:\n{{ $json.candidate_id }}\n\nJob Description:\n{{ $json.job_description }}\n\nCandidate Resume:\n{{ $json.candidate_resume }}\n\nOBJECTIVE\n\nDetermine whether the candidate meets every requirement in the job description, especially mandatory requirements.\n\nEVALUATION PROCESS\n\n1. Extract every requirement from the job description.\n\n2. Classify each requirement as:\n   - Mandatory\n   - Preferred\n   - Responsibility\n   - Administrative\n\n3. Evaluate each requirement using only explicit evidence from the resume.\n\n4. Use one of these statuses:\n   - Meets\n   - Partial Match\n   - Not Demonstrated\n   - Does Not Meet\n\n5. Copy or concisely paraphrase the relevant resume evidence for every match.\n\n6. Do not infer skills, experience, qualifications or employment details that are not stated in the resume.\n\n7. Related skills are not automatically exact matches. Mark them as Partial Match and explain the difference.\n\n8. A candidate cannot be fully recommended if a critical mandatory requirement is missing or not met.\n\nSCORING WEIGHTS\n\n- Mandatory requirements: 60%\n- Technical and functional skills: 20%\n- Relevant responsibilities and domain experience: 10%\n- Preferred qualifications: 5%\n- Education, certification and logistical conditions: 5%\n\nDECISION RULES\n\n- Strong Match: 90–100 and all mandatory requirements are met.\n- Good Match: 80–89 and all critical mandatory requirements are met.\n- Conditional Match: 65–79 or mandatory information requires clarification.\n- Poor Match: Below 65 or one or more critical mandatory requirements are clearly not met.\n\nReturn only valid JSON:\n\n{\n  \"candidate_id\": \"\",\n  \"agent\": \"jd_compliance_evaluator\",\n  \"jd_fit_score\": 0,\n  \"jd_fit_percentage\": 0,\n  \"decision\": \"Strong Match | Good Match | Conditional Match | Poor Match\",\n  \"confidence_score\": 0,\n  \"requirements\": [\n    {\n      \"requirement\": \"\",\n      \"category\": \"Mandatory | Preferred | Responsibility | Administrative\",\n      \"importance\": \"Critical | High | Medium | Low\",\n      \"status\": \"Meets | Partial Match | Not Demonstrated | Does Not Meet\",\n      \"resume_evidence\": \"\",\n      \"explanation\": \"\"\n    }\n  ],\n  \"mandatory_summary\": {\n    \"total\": 0,\n    \"met\": 0,\n    \"partial_match\": 0,\n    \"not_demonstrated\": 0,\n    \"does_not_meet\": 0\n  },\n  \"matched_key_skills\": [],\n  \"missing_mandatory_skills\": [],\n  \"experience_gaps\": [],\n  \"education_or_certification_gaps\": [],\n  \"administrative_gaps\": [],\n  \"clarification_questions\": [],\n  \"summary\": \"\"\n}\n\nVALIDATION RULES\n\n- Scores must be numbers from 0 to 100.\n- Every job requirement must appear in the requirements array.\n- Missing resume information must be marked Not Demonstrated.\n- Do not fabricate or assume information.\n- Do not include Markdown or text outside the JSON.\n- Ensure the output is valid, parseable JSON.",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1312,
+        -128
+      ],
+      "id": "7cdac302-9c89-494d-9a35-ef79beb09626",
+      "name": "evaluator JD"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1QRK4yrGLD_uLgLEgo0YYLJM4PwyNP4v1zOoCmD_7LiU",
+          "mode": "list",
+          "cachedResultName": "AIRTRIBE 2- of Senior PM Responses ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QRK4yrGLD_uLgLEgo0YYLJM4PwyNP4v1zOoCmD_7LiU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Candidate Responses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QRK4yrGLD_uLgLEgo0YYLJM4PwyNP4v1zOoCmD_7LiU/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1760,
+        -16
+      ],
+      "id": "99241043-cca3-4b13-bfc1-ba2204c0190b",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qraT69uCyUV0HRO5",
+          "name": "Google Sheets account 221"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Unscored": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Candidates",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "evaluator JD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Candidates": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Evaluate Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Candidate": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet - Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Evaluate Candidate",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Evaluate Candidate",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Sheet - Score": {
+      "main": [
+        [
+          {
+            "node": "Score > 80?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score > 80?": {
+      "main": [
+        [
+          {
+            "node": "Send Acceptance Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Rejection Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Acceptance Email": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Rejection Email": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "evaluator JD",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "evaluator JD",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter Unscored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "evaluator JD": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet - Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "911299f0-7126-49cb-bd0b-88bb4a3c0893",
+  "meta": {
+    "instanceId": "0db25aff814d9d346b0e6d897946122cfc12e064b6e58ff53ffd8c9cc948ff20"
+  },
+  "nodeGroups": [],
+  "id": "6lzzwtu13CDZplyA",
+  "tags": []
+}
